@@ -28,6 +28,7 @@ class ImportPreview:
     sessions: tuple[FlightSessionPreview, ...] = field(default_factory=tuple)
     duplicates: tuple[DuplicateFlight, ...] = field(default_factory=tuple)
     errors: tuple[ImportError, ...] = field(default_factory=tuple)
+    filtered_flight_count: int = 0
 
     @property
     def is_valid(self) -> bool:
@@ -54,6 +55,7 @@ def build_import_preview(
     uploaded_files,
     cell_count: int,
     chemistry: BatteryChemistry,
+    minimum_flight_seconds: int = 0,
 ) -> ImportPreview:
     flights = []
     errors = []
@@ -71,7 +73,13 @@ def build_import_preview(
                 )
             )
 
-    duplicates = find_duplicate_flights(flights)
+    filtered_flights = [
+        flight
+        for flight in flights
+        if flight.flight_time.total_seconds() >= minimum_flight_seconds
+    ]
+    filtered_flight_count = len(flights) - len(filtered_flights)
+    duplicates = find_duplicate_flights(filtered_flights)
 
     duplicate_identities = {
         (
@@ -83,7 +91,7 @@ def build_import_preview(
     }
     importable_flights = [
         flight
-        for flight in flights
+        for flight in filtered_flights
         if (
             flight.filename,
             flight.start_datetime,
@@ -101,10 +109,11 @@ def build_import_preview(
         )
 
     return ImportPreview(
-        flights=tuple(flights),
+        flights=tuple(filtered_flights),
         sessions=tuple(sessions),
         duplicates=tuple(duplicates),
         errors=tuple(errors),
+        filtered_flight_count=filtered_flight_count,
     )
 
 @transaction.atomic

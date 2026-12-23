@@ -42,12 +42,15 @@
     </div>
 {% endif %}
 
-{% if parsed_logs %}
+{% if parsed_logs or preview.filtered_flight_count %}
     <div class="card mb-6">
         <h2 class="mb-4 text-xl font-bold">Import summary</h2>
         <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div class="metric">Flights found:<strong>{{ parsed_logs|length }}</strong></div>
+            <div class="metric">Flights in preview:<strong>{{ parsed_logs|length }}</strong></div>
             <div class="metric">Battery sessions found:<strong>{{ flight_sessions|length }}</strong></div>
+            {% if preview.filtered_flight_count %}
+                <div class="metric">Flights filtered out:<strong>{{ preview.filtered_flight_count }}</strong></div>
+            {% endif %}
         </div>
     </div>
 {% endif %}

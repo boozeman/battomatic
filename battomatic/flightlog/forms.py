@@ -57,6 +57,21 @@ class FlightLogUploadForm(forms.Form):
         ),
     )
 
+    minimum_flight_seconds = forms.IntegerField(
+        label="Minimum flight time (seconds)",
+        required=False,
+        min_value=0,
+        initial=0,
+        widget=forms.TextInput(
+            attrs={
+                "class": "form-control",
+                "inputmode": "numeric",
+                "placeholder": "0",
+            },
+        ),
+        help_text="Flights shorter than this duration are excluded from the preview and import.",
+    )
+
     chemistry = forms.ModelChoiceField(
         label="Chemistry",
         queryset=BatteryChemistry.objects.none(),

@@ -237,6 +237,7 @@ def preview_flight_logs(request):
         uploaded_files=form.cleaned_data["files"],
         cell_count=form.cleaned_data["cell_count"],
         chemistry=form.cleaned_data["chemistry"],
+        minimum_flight_seconds=form.cleaned_data["minimum_flight_seconds"] or 0,
     )
 
     context = {
@@ -273,6 +274,7 @@ def import_flight_logs(request):
         uploaded_files=form.cleaned_data["files"],
         cell_count=form.cleaned_data["cell_count"],
         chemistry=form.cleaned_data["chemistry"],
+        minimum_flight_seconds=form.cleaned_data["minimum_flight_seconds"] or 0,
     )
 
     if not preview.is_valid:

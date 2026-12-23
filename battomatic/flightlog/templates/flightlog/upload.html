@@ -39,6 +39,14 @@
 
             <label class="block">
                 <span class="label">
+                    Minimum flight time (seconds)
+                </span>
+                {{ form.minimum_flight_seconds }}
+                <span class="text-muted text-sm">Flights shorter than this are excluded from the preview and import.</span>
+            </label>
+
+            <label class="block">
+                <span class="label">
                     Files
                 </span>
                 {{ form.files }}
