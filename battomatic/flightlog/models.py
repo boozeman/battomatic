@@ -1,5 +1,7 @@
 from datetime import timedelta
+from decimal import Decimal
 
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Max, Min, Sum
 
@@ -44,7 +46,36 @@ class BatteryChemistry(models.Model):
         return self.name
 
 
+class Drone(models.Model):
+    name = models.CharField(max_length=100, unique=True, help_text="Use the aircraft name from your flight logs.")
+    manufacturer = models.CharField(max_length=100, blank=True)
+    brand = models.CharField(max_length=100, blank=True)
+    model = models.CharField(max_length=100, blank=True)
+    dry_weight_g = models.DecimalField(
+        "Weight without battery (g)", max_digits=8, decimal_places=2,
+        blank=True, null=True, validators=[MinValueValidator(Decimal('0.01'))],
+    )
+    motor_kv = models.PositiveIntegerField(
+        "Motor KV", blank=True, null=True, validators=[MinValueValidator(1)],
+    )
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+    @classmethod
+    def from_log(cls, name):
+        drone, _ = cls.objects.get_or_create(name=name.strip())
+        return drone
+
+
 class FlightSession(models.Model):
+    drone = models.ForeignKey(
+        Drone, related_name="sessions", on_delete=models.PROTECT, null=True, blank=True,
+    )
     aircraft_name = models.CharField(
         max_length=100,
     )

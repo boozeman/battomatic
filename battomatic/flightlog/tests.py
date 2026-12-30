@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, TestCase, override_settings
 from decimal import Decimal
 from django.db import IntegrityError, transaction
@@ -7,10 +8,10 @@ from django.urls import reverse, resolve
 from django.utils import timezone
 
 from .forms import FlightLogUploadForm
-from .models import BatteryChemistry, Flight, FlightSession
+from .models import BatteryChemistry, Drone, Flight, FlightSession
 from .views import preview_flight_logs
 
-from .services.import_service import build_import_preview
+from .services.import_service import build_import_preview, save_import_preview
 from .services.parser import (
     ParsedFlightLog,
     format_duration,
@@ -1958,6 +1959,8 @@ foo,bar
 class ImportSaveServiceTests(TestCase):
     @classmethod
     def setUpTestData(cls):
+        # The chemistry migration already supplies LiHV on a migrated database.
+        BatteryChemistry.objects.filter(slug="lihv").delete()
         cls.lihv = BatteryChemistry.objects.create(
             name="LiHV",
             slug="lihv",
@@ -1984,6 +1987,58 @@ class ImportSaveServiceTests(TestCase):
             content_type="text/csv",
         )
 
+    def test_manual_drone_is_reused_and_editable(self):
+        create = reverse("flightlog:drone-create")
+        self.assertEqual(self.client.get(create).status_code, 302)
+        self.client.force_login(get_user_model().objects.create_user(username="pilot"))
+        listing = reverse("flightlog:drone-list")
+        response = self.client.post(create, {"name": "Mallinimi", "motor_kv": 2100})
+        self.assertRedirects(response, listing)
+        preview = build_import_preview(
+            uploaded_files=[self.make_file()], cell_count=4, chemistry=self.lihv,
+        )
+        save_import_preview(preview)
+        drone = Drone.objects.get()
+        self.assertEqual(drone.motor_kv, 2100)
+        self.assertEqual(drone.sessions.count(), 1)
+        edit = reverse("flightlog:drone-edit", args=[drone.pk])
+        self.assertContains(self.client.get(edit), "Mallinimi")
+        response = self.client.post(edit, {"name": "Mallinimi", "brand": "TestBrand"}, follow=True)
+        self.assertContains(response, "TestBrand")
+
+    def test_drone_created_only_on_import(self):
+        preview = build_import_preview(
+            uploaded_files=[self.make_file()], cell_count=4, chemistry=self.lihv,
+        )
+        self.assertFalse(Drone.objects.exists())
+        session, = save_import_preview(preview)
+        self.assertEqual(session.drone.name, "Mallinimi")
+        self.assertEqual(session.drone.brand, "")
+        self.assertIsNone(session.drone.motor_kv)
+
+    def test_drone_list_sums_flight_time_across_sessions(self):
+        Drone.objects.create(name="Unused")
+        for day in (10, 11):
+            preview = build_import_preview(
+                uploaded_files=[self.make_file(name=f"Mallinimi-2026-07-{day}-163941.csv")],
+                cell_count=4, chemistry=self.lihv,
+            )
+            session, = save_import_preview(preview)
+            session.flights.update(flight_time=timedelta(hours=13, seconds=5))
+
+        response = self.client.get(reverse("flightlog:drone-list"))
+        self.assertContains(response, "<dd>26:00:10</dd>", count=1)
+        self.assertContains(response, "<dd>0:00</dd>", count=1)
+
+    def test_filtered_flight_creates_no_drone(self):
+        preview = build_import_preview(
+            uploaded_files=[self.make_file()], cell_count=4, chemistry=self.lihv,
+            minimum_flight_seconds=300,
+        )
+        self.assertEqual(preview.filtered_flight_count, 1)
+        save_import_preview(preview)
+        self.assertFalse(Drone.objects.exists())
+
     def test_saves_valid_preview(self):
         preview = build_import_preview(
             uploaded_files=[
@@ -1995,6 +2050,7 @@ class ImportSaveServiceTests(TestCase):
 
         result = persist_import_preview(preview)
 
+        self.assertEqual(Drone.objects.get().name, "Mallinimi")
         self.assertEqual(result.session_count, 1)
         self.assertEqual(result.flight_count, 1)
         self.assertEqual(

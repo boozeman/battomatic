@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 from django.db import transaction
-from flightlog.models import BatteryChemistry, Flight, FlightSession
+from flightlog.models import BatteryChemistry, Drone, Flight, FlightSession
 
 from .parser import (
     FlightLogParseError,
@@ -125,6 +125,7 @@ def save_import_preview(preview: ImportPreview) -> tuple[FlightSession, ...]:
 
     for session_preview in preview.sessions:
         session = FlightSession.objects.create(
+            drone=Drone.from_log(session_preview.model),
             aircraft_name=session_preview.model,
             cell_count=session_preview.cell_count,
             chemistry=session_preview.chemistry.slug,

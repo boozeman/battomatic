@@ -1,10 +1,13 @@
 from django.urls import path
 
-from . import views
+from . import drone_views, views
 
 app_name = "flightlog"
 
 urlpatterns = [
+    path("drones/", drone_views.DroneList.as_view(), name="drone-list"),
+    path("drones/new/", drone_views.DroneCreate.as_view(), name="drone-create"),
+    path("drones/<int:pk>/edit/", drone_views.DroneUpdate.as_view(), name="drone-edit"),
     path(
         "",
         views.upload_flight_logs,

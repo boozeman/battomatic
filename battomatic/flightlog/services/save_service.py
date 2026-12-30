@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 from django.db import transaction
 
-from ..models import Flight, FlightSession
+from ..models import Drone, Flight, FlightSession
 from .import_service import ImportPreview
 
 
@@ -31,6 +31,7 @@ def persist_import_preview(
 
     for session_preview in preview.sessions:
         session = FlightSession.objects.create(
+            drone=Drone.from_log(session_preview.model),
             aircraft_name=session_preview.model,
             cell_count=session_preview.cell_count,
             chemistry=session_preview.chemistry,

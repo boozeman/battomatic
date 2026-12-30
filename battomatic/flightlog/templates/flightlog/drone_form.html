@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-3xl font-bold mb-6">{% if object %}Edit Drone{% else %}New Drone{% endif %}</h1>
+<form method="post" class="card max-w-3xl space-y-5">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="grid md:grid-cols-2 gap-4">
+    {% for field in form %}
+      <div>
+        <label class="label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+        {{ field }}
+        {% if field.help_text %}<p class="text-sm">{{ field.help_text }}</p>{% endif %}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+  </div>
+  <div class="flex gap-4">
+    <button class="btn" type="submit">Save</button>
+    <a class="btn-secondary" href="{% url 'flightlog:drone-list' %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
