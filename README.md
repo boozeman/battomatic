@@ -1,4 +1,4 @@
-# Batt-o-matic 1.2
+# Batt-o-matic
 
 Batt-o-matic is a Django + MariaDB web app for maintaining a rechargeable battery inventory, charge log running and Edge-TX Flightlog Storage on Docker container.
 
@@ -37,17 +37,13 @@ Batt-o-matic is a Django + MariaDB web app for maintaining a rechargeable batter
   - Event type filtering
   - Battery statistics and summary view
 
-- Edge-TX Flight logs
-  - Edge-TX log format importer for flight logs
-  - Flight session detection Based on RxBt(V) colum for Single Full Battery voltage (LiPo, LiHV, Li-Ion, LiFePO)
-  - Full battery voltage thresholds can set on Battery chemistries table on database
-  - If Drone has GPS
-    - Top Speed
-    - Avg Speed
-    - Total flight Distance
-    - Max Altitude
-    - Distance from start
-    - Satellites
+- EdgeTX flight logs (`/flightlog/`)
+  - Preview and import one or more EdgeTX CSV logs, with configurable cell count, battery chemistry, and minimum flight duration
+  - Flights are grouped into battery sessions by log date, aircraft name, and configured full-battery voltage threshold
+  - Battery chemistry thresholds are configured in Django Admin; chemistry and threshold are saved as a snapshot with each session
+  - Imported aircraft names automatically create or reuse a Drone record by exact name (trimmed at the ends)
+  - Drone cards show flight count and total flight time; authenticated users can add and edit drone details
+  - Session and flight detail pages show duration, battery voltage, and available GPS metrics: distance, speed, altitude, and satellite count
   
 ## Technical details
 - Docker-based deployment
@@ -63,6 +59,10 @@ Batt-o-matic is a Django + MariaDB web app for maintaining a rechargeable batter
 - `Battery`
 - `ChargeEvent`
 - `CellVoltage`
+- `BatteryChemistry`
+- `Drone`
+- `FlightSession`
+- `Flight`
 
 The Django model names use normal Django naming, but the fields match the requested Batt-o-matic 1.0 schema.
 
@@ -196,6 +196,16 @@ You need to add A-record for that battomatic.host.domain to your router DNS if y
 5. Review voltage trends from the Voltage Chart page.
 6. Print the Battery "Quick Charge" stickers and put them to your batteries.
 7. Use QR-code on field with your phone if you have secure connection to your environment via Tailscale etc.
+
+## Flight log workflow
+
+1. In Django Admin, configure the active battery chemistries and their per-cell session start voltage thresholds.
+2. Sign in and open `/flightlog/`. Select cell count and chemistry, optionally set a minimum flight duration, and upload EdgeTX CSV logs. The upload form enforces configured file count and size limits.
+3. Review the preview, then import. A session is created for each detected battery session; logs should contain one aircraft name, cell count, and chemistry per import batch.
+4. The aircraft name from each log is used to find or create its Drone record. Open `/flightlog/drones/` to view/edit drone details and see imported flight count and cumulative flight time.
+5. Browse `/flightlog/sessions/` for sessions grouped by date and aircraft, then open a session or flight for its available measurements.
+
+Flight log upload, preview, and import endpoints are public in the current code. Drone creation/editing and the import link in the session list require an authenticated user. Existing flight/session data can be viewed without signing in.
 
 
 ## DISCLAIMER
